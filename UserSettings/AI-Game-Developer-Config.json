@@ -1,0 +1,282 @@
+{
+  "host": "http://localhost:25083",
+  "token": "5w3cfBdG0VIR6Z9bmIUNulq3-8nMH70uwyMWBi-Zadg",
+  "logLevel": "Warning",
+  "keepServerRunning": false,
+  "transportMethod": "stdio",
+  "authOption": "none",
+  "connectionMode": "Custom",
+  "toolTimeoutMs": 300000,
+  "tools": [
+    {
+      "name": "package-add",
+      "enabled": false
+    },
+    {
+      "name": "package-list",
+      "enabled": false
+    },
+    {
+      "name": "package-remove",
+      "enabled": false
+    },
+    {
+      "name": "package-search",
+      "enabled": false
+    },
+    {
+      "name": "rql-mutate",
+      "enabled": true
+    },
+    {
+      "name": "rql-query",
+      "enabled": true
+    },
+    {
+      "name": "rql-schema",
+      "enabled": true
+    },
+    {
+      "name": "screenshot-camera",
+      "enabled": false
+    },
+    {
+      "name": "screenshot-game-view",
+      "enabled": false
+    },
+    {
+      "name": "screenshot-isolated",
+      "enabled": true
+    },
+    {
+      "name": "screenshot-scene-view",
+      "enabled": false
+    },
+    {
+      "name": "script-delete",
+      "enabled": false
+    },
+    {
+      "name": "script-execute",
+      "enabled": true
+    },
+    {
+      "name": "script-read",
+      "enabled": false
+    },
+    {
+      "name": "script-update-or-create",
+      "enabled": false
+    },
+    {
+      "name": "tests-run",
+      "enabled": true
+    },
+    {
+      "name": "unity-tool-list",
+      "enabled": true
+    },
+    {
+      "name": "tool-set-enabled-state",
+      "enabled": false
+    }
+  ],
+  "prompts": [
+    {
+      "name": "setup-animator-controller",
+      "enabled": true
+    },
+    {
+      "name": "create-simple-tweening",
+      "enabled": true
+    },
+    {
+      "name": "setup-timeline-sequence",
+      "enabled": true
+    },
+    {
+      "name": "add-animation-events",
+      "enabled": true
+    },
+    {
+      "name": "create-procedural-animation",
+      "enabled": true
+    },
+    {
+      "name": "setup-sprite-animation",
+      "enabled": true
+    },
+    {
+      "name": "add-ik-system",
+      "enabled": true
+    },
+    {
+      "name": "create-animation-blending",
+      "enabled": true
+    },
+    {
+      "name": "organize-project-structure",
+      "enabled": true
+    },
+    {
+      "name": "import-setup-sprites",
+      "enabled": true
+    },
+    {
+      "name": "setup-audio-manager",
+      "enabled": true
+    },
+    {
+      "name": "configure-build-settings",
+      "enabled": true
+    },
+    {
+      "name": "create-material-library",
+      "enabled": true
+    },
+    {
+      "name": "setup-asset-bundles",
+      "enabled": true
+    },
+    {
+      "name": "optimize-texture-settings",
+      "enabled": true
+    },
+    {
+      "name": "setup-addressables",
+      "enabled": true
+    },
+    {
+      "name": "add-debug-visualization",
+      "enabled": true
+    },
+    {
+      "name": "setup-performance-profiling",
+      "enabled": true
+    },
+    {
+      "name": "create-test-scene",
+      "enabled": true
+    },
+    {
+      "name": "add-logging-system",
+      "enabled": true
+    },
+    {
+      "name": "create-unit-tests",
+      "enabled": true
+    },
+    {
+      "name": "setup-debug-ui",
+      "enabled": true
+    },
+    {
+      "name": "add-assertion-checks",
+      "enabled": true
+    },
+    {
+      "name": "create-automated-tests",
+      "enabled": true
+    },
+    {
+      "name": "add-standard-components",
+      "enabled": true
+    },
+    {
+      "name": "setup-player-controller",
+      "enabled": true
+    },
+    {
+      "name": "create-ui-canvas",
+      "enabled": true
+    },
+    {
+      "name": "add-physics-interactions",
+      "enabled": true
+    },
+    {
+      "name": "create-interactive-object",
+      "enabled": true
+    },
+    {
+      "name": "setup-audio-source",
+      "enabled": true
+    },
+    {
+      "name": "create-particle-effects",
+      "enabled": true
+    },
+    {
+      "name": "setup-animator-component",
+      "enabled": true
+    },
+    {
+      "name": "setup-basic-scene",
+      "enabled": true
+    },
+    {
+      "name": "organize-scene-hierarchy",
+      "enabled": true
+    },
+    {
+      "name": "add-lighting-setup",
+      "enabled": true
+    },
+    {
+      "name": "create-prefab-from-selection",
+      "enabled": true
+    },
+    {
+      "name": "setup-scene-camera",
+      "enabled": true
+    },
+    {
+      "name": "create-environment-template",
+      "enabled": true
+    },
+    {
+      "name": "generate-monobehaviour-template",
+      "enabled": true
+    },
+    {
+      "name": "add-event-system",
+      "enabled": true
+    },
+    {
+      "name": "create-singleton-manager",
+      "enabled": true
+    },
+    {
+      "name": "setup-coroutine-framework",
+      "enabled": true
+    },
+    {
+      "name": "create-scriptableobject-data",
+      "enabled": true
+    },
+    {
+      "name": "implement-object-pooling",
+      "enabled": true
+    },
+    {
+      "name": "add-state-machine",
+      "enabled": true
+    },
+    {
+      "name": "setup-dependency-injection",
+      "enabled": true
+    }
+  ],
+  "resources": [],
+  "skillAutoGenerate": {
+    "claude-code": true
+  },
+  "toolFormat": "Rql",
+  "toolTextEscaping": "Minimal",
+  "timeoutMs": 10000,
+  "keepConnected": true,
+  "maxConsecutiveConnectionFailures": 0,
+  "connectTimeoutSeconds": 0,
+  "generateSkillFiles": false,
+  "skillsPath": ".claude/skills"
+}
