@@ -43,14 +43,8 @@ namespace InfimaGames.LowPolyShooterPack.Interface
             //Update Text.
             textMesh.text = current.ToString(CultureInfo.InvariantCulture);
 
-            //Determine if we should update the text's color.
-            if (updateColor)
-            {
-                //Calculate Color Alpha. Helpful to make the text color change based on count.
-                float colorAlpha = (current / total) * emptySpeed;
-                //Lerp Color. This makes sure that the text color changes based on count.
-                textMesh.color = Color.Lerp(emptyColor, Color.white, colorAlpha);   
-            }
+            // Keep ammo number crisp white at all times
+            textMesh.color = Color.white;
         }
         
         #endregion

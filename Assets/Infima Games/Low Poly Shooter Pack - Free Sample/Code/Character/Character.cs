@@ -1,4 +1,4 @@
-﻿// Copyright 2021, Infima Games. All Rights Reserved.
+// Copyright 2021, Infima Games. All Rights Reserved.
 
 using System;
 using UnityEngine;
@@ -197,8 +197,22 @@ namespace InfimaGames.LowPolyShooterPack
 			layerOverlay = characterAnimator.GetLayerIndex("Layer Overlay");
 		}
 
+		/// <summary>Lets other scripts (e.g. the death screen) lock or free the cursor.</summary>
+		public void SetCursorLocked(bool locked)
+		{
+			cursorLocked = locked;
+			UpdateCursorState();
+		}
+
 		protected override void Update()
 		{
+			//Click anywhere to lock the cursor again after it was released with Esc.
+			if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && (!cursorLocked || Cursor.lockState != CursorLockMode.Locked) && !(PlayerHealth.Instance != null && PlayerHealth.Instance.IsDead))
+			{
+				cursorLocked = true;
+				UpdateCursorState();
+			}
+
 			//Match Aim.
 			aiming = holdingButtonAim && CanAim();
 			//Match Run.
@@ -442,6 +456,10 @@ namespace InfimaGames.LowPolyShooterPack
 			//Block while inspecting.
 			if (inspecting)
 				return false;
+
+			//Block reload if mag is full OR out of reserve ammo (must buy ammo in Shop!).
+			if (equippedWeapon != null && equippedWeapon.IsFull())
+				return false;
 			
 			//Return.
 			return true;
@@ -592,7 +610,11 @@ namespace InfimaGames.LowPolyShooterPack
 					}
 					//Fire Empty.
 					else
-						FireEmpty();
+					{
+						//Out of ammunition: reload straight away instead of only clicking.
+						if (CanPlayAnimationReload())
+							PlayReloadAnimation();
+					}
 					break;
 				//Canceled.
 				case {phase: InputActionPhase.Canceled}:

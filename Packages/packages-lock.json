@@ -1,42 +1,41 @@
 {
   "dependencies": {
     "com.ivanmurzak.unity.mcp": {
-      "version": "1.6.0",
+      "version": "2.1.1",
       "depth": 0,
       "source": "registry",
       "dependencies": {
         "com.unity.test-framework": "1.1.33",
-        "com.unity.modules.uielements": "1.0.0",
-        "extensions.unity.playerprefsex": "2.1.5"
+        "com.unity.modules.uielements": "1.0.0"
       },
       "url": "https://package.openupm.com"
     },
     "com.ivanmurzak.unity.mcp.animation": {
-      "version": "2.0.1",
+      "version": "2.1.14",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.ivanmurzak.unity.mcp": "1.0.0",
+        "com.ivanmurzak.unity.mcp": "2.1.1",
         "com.unity.modules.animation": "1.0.0"
       },
       "url": "https://package.openupm.com"
     },
     "com.ivanmurzak.unity.mcp.cinemachine": {
-      "version": "2.0.1",
+      "version": "2.1.14",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.ivanmurzak.unity.mcp": "1.0.0",
+        "com.ivanmurzak.unity.mcp": "2.1.1",
         "com.unity.cinemachine": "3.1.6"
       },
       "url": "https://package.openupm.com"
     },
     "com.ivanmurzak.unity.mcp.inputsystem": {
-      "version": "2.0.1",
+      "version": "2.1.14",
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.ivanmurzak.unity.mcp": "1.0.1",
+        "com.ivanmurzak.unity.mcp": "2.1.1",
         "com.unity.inputsystem": "1.8.2"
       },
       "url": "https://package.openupm.com"
@@ -336,13 +335,6 @@
         "com.unity.modules.jsonserialize": "1.0.0"
       },
       "url": "https://packages.unity.com"
-    },
-    "extensions.unity.playerprefsex": {
-      "version": "2.1.5",
-      "depth": 1,
-      "source": "registry",
-      "dependencies": {},
-      "url": "https://package.openupm.com"
     },
     "org.khronos.unitygltf": {
       "version": "https://github.com/KhronosGroup/UnityGLTF.git",

@@ -75,6 +75,7 @@ public class Projectile : MonoBehaviour {
 				Quaternion.LookRotation (collision.contacts [0].normal));
 			//Destroy bullet object
 			Destroy(gameObject);
+			return;
 		}
 
 		//If bullet collides with "Metal" tag
@@ -82,10 +83,12 @@ public class Projectile : MonoBehaviour {
 		{
 			//Instantiate random impact prefab from array
 			Instantiate (metalImpactPrefabs [Random.Range 
-				(0, bloodImpactPrefabs.Length)], transform.position, 
+				(0, metalImpactPrefabs.Length)], transform.position, 
 				Quaternion.LookRotation (collision.contacts [0].normal));
+			BulletHoleManager.Spawn(collision.contacts[0].point, collision.contacts[0].normal, collision.transform);
 			//Destroy bullet object
 			Destroy(gameObject);
+			return;
 		}
 
 		//If bullet collides with "Dirt" tag
@@ -93,10 +96,12 @@ public class Projectile : MonoBehaviour {
 		{
 			//Instantiate random impact prefab from array
 			Instantiate (dirtImpactPrefabs [Random.Range 
-				(0, bloodImpactPrefabs.Length)], transform.position, 
+				(0, dirtImpactPrefabs.Length)], transform.position, 
 				Quaternion.LookRotation (collision.contacts [0].normal));
+			BulletHoleManager.Spawn(collision.contacts[0].point, collision.contacts[0].normal, collision.transform);
 			//Destroy bullet object
 			Destroy(gameObject);
+			return;
 		}
 
 		//If bullet collides with "Concrete" tag
@@ -104,10 +109,12 @@ public class Projectile : MonoBehaviour {
 		{
 			//Instantiate random impact prefab from array
 			Instantiate (concreteImpactPrefabs [Random.Range 
-				(0, bloodImpactPrefabs.Length)], transform.position, 
+				(0, concreteImpactPrefabs.Length)], transform.position, 
 				Quaternion.LookRotation (collision.contacts [0].normal));
+			BulletHoleManager.Spawn(collision.contacts[0].point, collision.contacts[0].normal, collision.transform);
 			//Destroy bullet object
 			Destroy(gameObject);
+			return;
 		}
 
 		//If bullet collides with "Target" tag
@@ -118,6 +125,7 @@ public class Projectile : MonoBehaviour {
 				<TargetScript>().isHit = true;
 			//Destroy bullet object
 			Destroy(gameObject);
+			return;
 		}
 			
 		//If bullet collides with "ExplosiveBarrel" tag
@@ -128,6 +136,7 @@ public class Projectile : MonoBehaviour {
 				<ExplosiveBarrelScript>().explode = true;
 			//Destroy bullet object
 			Destroy(gameObject);
+			return;
 		}
 
 		//If bullet collides with "GasTank" tag
@@ -138,6 +147,30 @@ public class Projectile : MonoBehaviour {
 				<GasTankScript> ().isHit = true;
 			//Destroy bullet object
 			Destroy(gameObject);
+			return;
+		}
+
+		// Ignore decals & dust when hitting any soldier (ally or enemy) or player
+		if (collision.collider.CompareTag("Player") ||
+		    collision.collider.GetComponentInParent<DominationFPS.SoldierBot>() != null ||
+		    collision.collider.GetComponent<DominationFPS.CombatantHitbox>() != null ||
+		    collision.collider.GetComponentInParent<DominationFPS.PlayerCombatant>() != null ||
+		    collision.collider.GetComponentInParent<EnemyRagdoll>() != null)
+		{
+			Destroy(gameObject);
+			return;
+		}
+
+		// Default: any untagged wall, floor, crate, or prop leaves a bullet hole decal + concrete dust impact
+		if (collision.contactCount > 0)
+		{
+			ContactPoint cp = collision.GetContact(0);
+			BulletHoleManager.Spawn(cp.point, cp.normal, collision.transform);
+			if (concreteImpactPrefabs != null && concreteImpactPrefabs.Length > 0)
+			{
+				Instantiate(concreteImpactPrefabs[Random.Range(0, concreteImpactPrefabs.Length)],
+					cp.point, Quaternion.LookRotation(cp.normal));
+			}
 		}
 	}
 

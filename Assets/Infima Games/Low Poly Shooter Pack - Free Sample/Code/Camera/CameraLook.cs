@@ -28,6 +28,24 @@ namespace InfimaGames.LowPolyShooterPack
         [Tooltip("The speed at which the look rotation is interpolated.")]
         [SerializeField]
         private float interpolationSpeed = 25.0f;
+
+        [Header("Head Bob")]
+
+        [Tooltip("Enable subtle camera head-bob while walking/running.")]
+        [SerializeField]
+        private bool enableHeadBob = true;
+
+        [Tooltip("Vertical bob amplitude while walking (meters).")]
+        [SerializeField]
+        private float bobVerticalAmplitude = 0.048f;
+
+        [Tooltip("Horizontal sway amplitude while walking (meters).")]
+        [SerializeField]
+        private float bobHorizontalAmplitude = 0.024f;
+
+        [Tooltip("Step bob frequency multiplier.")]
+        [SerializeField]
+        private float bobFrequency = 2.3f;
         
         #endregion
         
@@ -51,6 +69,12 @@ namespace InfimaGames.LowPolyShooterPack
         /// </summary>
         private Quaternion rotationCamera;
 
+        private Vector3 baseLocalPosition;
+        private float bobPhase;
+        private float landingDip;
+        private bool wasGrounded = true;
+        private PlayerJump playerJump;
+
         #endregion
         
         #region UNITY
@@ -68,6 +92,8 @@ namespace InfimaGames.LowPolyShooterPack
             rotationCharacter = playerCharacter.transform.localRotation;
             //Cache the camera's initial rotation.
             rotationCamera = transform.localRotation;
+            baseLocalPosition = transform.localPosition;
+            playerJump = playerCharacter.GetComponent<PlayerJump>();
         }
         private void LateUpdate()
         {
@@ -109,6 +135,37 @@ namespace InfimaGames.LowPolyShooterPack
             
             //Set.
             transform.localRotation = localRotation;
+
+            UpdateHeadBob();
+        }
+
+        private void UpdateHeadBob()
+        {
+            if (!enableHeadBob || playerCharacterRigidbody == null)
+                return;
+
+            Vector3 horizVel = playerCharacterRigidbody.linearVelocity;
+            horizVel.y = 0.0f;
+            float speed = horizVel.magnitude;
+            bool isGrounded = playerJump == null || playerJump.IsGrounded;
+
+            // Subtle knee-bend dip when landing from a jump
+            if (isGrounded && !wasGrounded)
+                landingDip = -0.10f;
+            wasGrounded = isGrounded;
+            landingDip = Mathf.Lerp(landingDip, 0.0f, Time.deltaTime * 11.0f);
+
+            Vector3 targetOffset = new Vector3(0.0f, landingDip, 0.0f);
+            if (isGrounded && speed > 0.25f)
+            {
+                bobPhase += speed * bobFrequency * Time.deltaTime;
+                float speedScale = Mathf.Clamp(speed / 5.0f, 0.2f, 1.5f) * (playerCharacter.IsAiming() ? 0.2f : 1.0f);
+                float bobY = Mathf.Sin(bobPhase * 2.0f) * bobVerticalAmplitude * speedScale;
+                float bobX = Mathf.Cos(bobPhase) * bobHorizontalAmplitude * speedScale;
+                targetOffset += new Vector3(bobX, bobY, 0.0f);
+            }
+
+            transform.localPosition = Vector3.Lerp(transform.localPosition, baseLocalPosition + targetOffset, Time.deltaTime * 12.0f);
         }
 
         #endregion

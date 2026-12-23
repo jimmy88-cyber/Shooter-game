@@ -28,6 +28,32 @@ namespace InfimaGames.LowPolyShooterPack
         [Tooltip("How fast the player moves while running."), SerializeField]
         private float speedRunning = 9.0f;
 
+        [Header("Natural Movement")]
+
+        [Tooltip("How quickly the player accelerates on the ground (m/s^2).")]
+        [SerializeField]
+        private float groundAcceleration = 26.0f;
+
+        [Tooltip("How quickly the player slows down when stopping on the ground (m/s^2).")]
+        [SerializeField]
+        private float groundDeceleration = 20.0f;
+
+        [Tooltip("Acceleration multiplier while airborne.")]
+        [SerializeField]
+        private float airControlMultiplier = 0.4f;
+
+        [Tooltip("Speed multiplier when strafing sideways.")]
+        [SerializeField]
+        private float strafeSpeedMultiplier = 0.88f;
+
+        [Tooltip("Speed multiplier when walking backward.")]
+        [SerializeField]
+        private float backpedalSpeedMultiplier = 0.78f;
+
+        [Tooltip("Speed multiplier while aiming down sights.")]
+        [SerializeField]
+        private float aimingSpeedMultiplier = 0.65f;
+
         #endregion
 
         #region PROPERTIES
@@ -72,6 +98,11 @@ namespace InfimaGames.LowPolyShooterPack
         /// </summary>
         private WeaponBehaviour equippedWeapon;
         
+        /// <summary>
+        /// Smoothed horizontal velocity for natural acceleration and inertia.
+        /// </summary>
+        private Vector3 currentHorizontalVelocity;
+
         /// <summary>
         /// Array of RaycastHits used for ground checking.
         /// </summary>
@@ -160,25 +191,43 @@ namespace InfimaGames.LowPolyShooterPack
 
             //Get Movement Input!
             Vector2 frameInput = playerCharacter.GetInputMovement();
+            if (frameInput.sqrMagnitude > 1.0f)
+                frameInput.Normalize();
+
+            //Natural directional speed scaling (strafing and backpedaling are slightly slower than forward).
+            float sideInput = frameInput.x * strafeSpeedMultiplier;
+            float forwardInput = frameInput.y < 0.0f ? frameInput.y * backpedalSpeedMultiplier : frameInput.y;
+
             //Calculate local-space direction by using the player's input.
-            var movement = new Vector3(frameInput.x, 0.0f, frameInput.y);
-            
-            //Running speed calculation.
-            if(playerCharacter.IsRunning())
-                movement *= speedRunning;
-            else
-            {
-                //Multiply by the normal walking speed.
-                movement *= speedWalking;
-            }
+            var movement = new Vector3(sideInput, 0.0f, forwardInput);
+
+            //Determine target speed.
+            bool canRun = playerCharacter.IsRunning() && frameInput.y > 0.1f && !playerCharacter.IsAiming();
+            float targetSpeed = canRun ? speedRunning : speedWalking;
+            if (playerCharacter.IsAiming())
+                targetSpeed *= aimingSpeedMultiplier;
+
+            movement *= targetSpeed;
 
             //World space velocity calculation. This allows us to add it to the rigidbody's velocity properly.
             movement = transform.TransformDirection(movement);
 
             #endregion
-            
+
+            //Smooth acceleration & deceleration for natural weight and inertia.
+            bool hasInput = frameInput.sqrMagnitude > 0.001f;
+            float rate = hasInput ? groundAcceleration : groundDeceleration;
+            if (!grounded)
+                rate *= airControlMultiplier;
+
+            currentHorizontalVelocity = Vector3.MoveTowards(
+                currentHorizontalVelocity,
+                new Vector3(movement.x, 0.0f, movement.z),
+                rate * Time.fixedDeltaTime
+            );
+
             //Update Velocity.
-            Velocity = new Vector3(movement.x, 0.0f, movement.z);
+            Velocity = new Vector3(currentHorizontalVelocity.x, 0.0f, currentHorizontalVelocity.z);
         }
 
         /// <summary>

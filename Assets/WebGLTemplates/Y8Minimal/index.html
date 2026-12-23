@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #05070a;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    #unity-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: #05070a;
+    }
+    #unity-loading-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background:
+        linear-gradient(180deg, rgba(4, 6, 10, 0.58) 0%, rgba(4, 6, 10, 0.72) 100%),
+        url('bg.jpg') center center / cover no-repeat;
+      color: #e8f1fb;
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+    #unity-loading-card {
+      width: min(480px, 86vw);
+      padding: 36px 32px 30px;
+      background: rgba(6, 8, 12, 0.80);
+      border: 2px solid rgba(61, 163, 255, 0.88);
+      clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.82);
+      text-align: center;
+      backdrop-filter: blur(4px);
+    }
+    #unity-title {
+      font-size: 36px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: #ffffff;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.9);
+    }
+    #unity-subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: #ffc843;
+      margin-bottom: 26px;
+    }
+    #unity-progress-bar-empty {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(61, 163, 255, 0.75);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    #unity-progress-bar-full {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #1b72e8, #4cc3ff);
+      transition: width 0.12s ease-out;
+    }
+    #unity-progress-text {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #b4d8f8;
+    }
+  </style>
+  <!-- Official Y8 Minimal SDK 2.0 -->
+  <script src="https://cdn.y8.com/minimal-sdk/2-0/y8.min.js" async></script>
+  <script>
+    let y8Sdk = null;
+    window.y8Sdk = null;
+    window.y8AdsReady = false;
+
+    window.addEventListener("y8sdk.ready", function () {
+      try {
+        y8Sdk = y8.sdk();
+        window.y8Sdk = y8Sdk;
+
+        const appConfig = {
+          appId: '6b27c26cc2a9778a466f0358',
+          autoLogin: true
+        };
+
+        const adConfig = {
+          gameId: '304549',
+          preloadAdBreaks: 'on',
+          sound: 'on',
+          onReady: () => {
+            window.y8AdsReady = true;
+            console.log("[Y8Ads] Ad SDK ready (gameId: 304549)");
+          }
+        };
+
+        y8Sdk.init(appConfig, adConfig);
+        y8Sdk.onAuth((user, error) => {});
+        console.log("[Y8Ads] Y8 Minimal SDK 2.0 initialized");
+      } catch (e) {
+        console.warn("[Y8Ads] SDK init error:", e);
+      }
+    }, { once: true });
+
+    if (window.y8 && window.y8.emitReadyEvent) {
+      window.y8.emitReadyEvent();
+    }
+
+    function sendToUnity(receiver, method, payload) {
+      if (window.unityInstance && typeof window.unityInstance.SendMessage === "function") {
+        window.unityInstance.SendMessage(receiver, method, payload || "");
+      }
+    }
+
+    // Rewarded ad (exact Y8 Minimal SDK 2.0 API with timeout safety guard)
+    window.showRewardedAd = function (receiver) {
+      var target = receiver || "Y8AdsManager";
+      if (!y8Sdk || typeof y8Sdk.showAd !== "function") {
+        console.log("[Y8Ads] Y8 SDK not yet initialized — using fallback");
+        sendToUnity(target, "OnY8RewardedAdFailed", "sdk_not_ready");
+        return;
+      }
+
+      if (document.pointerLockElement && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+
+      var settled = false;
+      var rewarded = false;
+      var adStarted = false;
+
+      function finish(success, reason) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guardTimer);
+        console.log("[Y8Ads] Rewarded finish:", success, reason);
+        sendToUnity(target, success ? "OnY8RewardedAdSuccess" : "OnY8RewardedAdFailed", reason || "");
+      }
+
+      // If Y8 ad server / AdBlocker doesn't open an ad within 2.5s, fall back cleanly instead of hanging!
+      var guardTimer = setTimeout(function () {
+        if (!adStarted && !settled) {
+          finish(false, "timeout_no_fill");
+        }
+      }, 2500);
+
+      try {
+        var res = y8Sdk.showAd({
+          type: "reward",
+          name: "extra-life",
+          beforeAd: () => { adStarted = true; clearTimeout(guardTimer); },
+          afterAd: () => {},
+          beforeReward: (showAdFn) => { adStarted = true; clearTimeout(guardTimer); showAdFn(); },
+          adDismissed: () => {
+            console.log("[Y8Ads] Ad skipped, no reward");
+            finish(false, "dismissed");
+          },
+          adViewed: () => {
+            console.log("[Y8Ads] Ad viewed — granting +$100");
+            rewarded = true;
+            finish(true, "viewed");
+          },
+          adBreakDone: (info) => {
+            var status = info && info.breakStatus ? info.breakStatus : "done";
+            console.log("[Y8Ads] Ad break done:", status);
+            if (!settled) {
+              finish(rewarded, status);
+            }
+          }
+        });
+        if (res && typeof res.catch === "function") {
+          res.catch((e) => {
+            console.error("[Y8Ads] Rewarded promise error:", e);
+            finish(false, "error");
+          });
+        }
+      } catch (e) {
+        console.error("[Y8Ads] Rewarded exception:", e);
+        finish(false, "exception");
+      }
+    };
+
+    // Interstitial / break ad (exact Y8 Minimal SDK 2.0 API with timeout safety guard)
+    window.showMidgameAd = function (receiver) {
+      var target = receiver || "Y8AdsManager";
+      if (!y8Sdk || typeof y8Sdk.showAd !== "function") {
+        sendToUnity(target, "OnY8InterstitialComplete", "sdk_not_ready");
+        return;
+      }
+
+      if (document.pointerLockElement && document.exitPointerLock) {
+        document.exitPointerLock();
+      }
+
+      var settled = false;
+      var adStarted = false;
+
+      function finish(status) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guardTimer);
+        sendToUnity(target, "OnY8InterstitialComplete", status || "done");
+      }
+
+      var guardTimer = setTimeout(function () {
+        if (!adStarted && !settled) {
+          finish("timeout_no_fill");
+        }
+      }, 2500);
+
+      try {
+        var res = y8Sdk.showAd({
+          type: "next",
+          name: "level-complete",
+          beforeAd: () => { adStarted = true; clearTimeout(guardTimer); },
+          afterAd: () => {},
+          adBreakDone: (info) => {
+            var status = info && info.breakStatus ? info.breakStatus : "done";
+            console.log("[Y8Ads] Midgame ad break done:", status);
+            finish(status);
+          }
+        });
+        if (res && typeof res.catch === "function") {
+          res.catch((e) => {
+            console.error("[Y8Ads] Midgame promise error:", e);
+            finish("error");
+          });
+        }
+      } catch (e) {
+        console.error("[Y8Ads] Midgame exception:", e);
+        finish("exception");
+      }
+    };
+  </script>
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="unity-loading-screen">
+      <div id="unity-loading-card">
+        <div id="unity-title">{{{ PRODUCT_NAME }}}</div>
+        <div id="unity-subtitle">5v5 TEAM DEATHMATCH</div>
+        <div id="unity-progress-bar-empty">
+          <div id="unity-progress-bar-full"></div>
+        </div>
+        <div id="unity-progress-text">LOADING 0%</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    var loadingScreen = document.querySelector("#unity-loading-screen");
+    var progressBarFull = document.querySelector("#unity-progress-bar-full");
+    var progressText = document.querySelector("#unity-progress-text");
+
+    var buildUrl = "Build";
+    var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+    var config = {
+      arguments: [],
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+      workerUrl: buildUrl + "/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}}
+    };
+
+    var script = document.createElement("script");
+    script.src = loaderUrl;
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (progress) {
+        var pct = Math.round(100 * progress);
+        progressBarFull.style.width = pct + "%";
+        progressText.textContent = "LOADING " + pct + "%";
+      }).then(function (unityInstance) {
+        window.unityInstance = unityInstance;
+        progressBarFull.style.width = "100%";
+        progressText.textContent = "READY";
+        loadingScreen.style.opacity = "0";
+        setTimeout(function () {
+          loadingScreen.style.display = "none";
+        }, 350);
+      }).catch(function (message) {
+        progressText.textContent = "LOAD ERROR: " + message;
+        console.error(message);
+      });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>

@@ -33,6 +33,14 @@ namespace InfimaGames.LowPolyShooterPack
         [SerializeField]
         private float maximumDistance = 500.0f;
 
+        [Tooltip("Number of projectiles fired per shot (1 for normal guns, >1 for shotguns).")]
+        [SerializeField]
+        private int pelletsPerShot = 1;
+
+        [Tooltip("Random spread angle in degrees per pellet (used when pelletsPerShot > 1 or > 0).")]
+        [SerializeField]
+        private float pelletSpread = 0.0f;
+
         [Header("Animation")]
 
         [Tooltip("Transform that represents the weapon's ejection port, meaning the part of the weapon that casings shoot from.")]
@@ -100,6 +108,8 @@ namespace InfimaGames.LowPolyShooterPack
         /// Amount of ammunition left.
         /// </summary>
         private int ammunitionCurrent;
+        private int ammunitionReserve;
+        private bool reserveInitialized;
 
         #region Attachment Behaviours
         
@@ -158,7 +168,13 @@ namespace InfimaGames.LowPolyShooterPack
             #endregion
 
             //Max Out Ammo.
-            ammunitionCurrent = magazineBehaviour.GetAmmunitionTotal();
+            int magCap = magazineBehaviour.GetAmmunitionTotal();
+            if (!reserveInitialized)
+            {
+                ammunitionCurrent = magCap;
+                ammunitionReserve = GetDefaultReserveForWeapon(magCap);
+                reserveInitialized = true;
+            }
         }
 
         #endregion
@@ -181,12 +197,48 @@ namespace InfimaGames.LowPolyShooterPack
         
         public override int GetAmmunitionCurrent() => ammunitionCurrent;
 
-        public override int GetAmmunitionTotal() => magazineBehaviour.GetAmmunitionTotal();
+        public override int GetAmmunitionTotal() => ammunitionReserve;
 
         public override bool IsAutomatic() => automatic;
         public override float GetRateOfFire() => roundsPerMinutes;
         
-        public override bool IsFull() => ammunitionCurrent == magazineBehaviour.GetAmmunitionTotal();
+        public override bool IsFull() => magazineBehaviour == null || ammunitionCurrent >= magazineBehaviour.GetAmmunitionTotal() || ammunitionReserve <= 0;
+        public int GetMagazineCapacity() => magazineBehaviour != null ? magazineBehaviour.GetAmmunitionTotal() : 0;
+        public int GetReserveAmmo() => ammunitionReserve;
+        private int GetDefaultReserveForWeapon(int magCap)
+        {
+            string n = gameObject.name;
+            if (n.IndexOf("Handgun", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                n.IndexOf("M1911", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                return 100; // M1911: 10 / 100
+            return magCap * 4;
+        }
+
+        public void RefillFullAmmo()
+        {
+            if (magazineBehaviour == null && attachmentManager != null)
+                magazineBehaviour = attachmentManager.GetEquippedMagazine();
+            int magCap = magazineBehaviour != null ? magazineBehaviour.GetAmmunitionTotal() : 30;
+            ammunitionCurrent = magCap;
+            ammunitionReserve = GetDefaultReserveForWeapon(magCap);
+            reserveInitialized = true;
+        }
+
+        public void AddReserveAmmo()
+        {
+            if (magazineBehaviour == null && attachmentManager != null)
+                magazineBehaviour = attachmentManager.GetEquippedMagazine();
+            int magCap = magazineBehaviour != null ? magazineBehaviour.GetAmmunitionTotal() : 30;
+            if (!reserveInitialized)
+            {
+                ammunitionCurrent = magCap;
+                ammunitionReserve = GetDefaultReserveForWeapon(magCap);
+                reserveInitialized = true;
+            }
+            ammunitionReserve += GetDefaultReserveForWeapon(magCap);
+            if (ammunitionCurrent < magCap)
+                ammunitionCurrent = magCap;
+        }
         public override bool HasAmmunition() => ammunitionCurrent > 0;
 
         public override RuntimeAnimatorController GetAnimatorController() => controller;
@@ -222,6 +274,7 @@ namespace InfimaGames.LowPolyShooterPack
 
             //Play all muzzle effects.
             muzzleBehaviour.Effect();
+            DominationFPS.GunfireAudioSynth.PlayPlayerPunch(muzzleSocket.position, pelletsPerShot > 1);
             
             //Determine the rotation that we want to shoot our projectile in.
             Quaternion rotation = Quaternion.LookRotation(playerCamera.forward * 1000.0f - muzzleSocket.position);
@@ -231,17 +284,42 @@ namespace InfimaGames.LowPolyShooterPack
                 out RaycastHit hit, maximumDistance, mask))
                 rotation = Quaternion.LookRotation(hit.point - muzzleSocket.position);
                 
-            //Spawn projectile from the projectile spawn point.
-            GameObject projectile = Instantiate(prefabProjectile, muzzleSocket.position, rotation);
-            //Add velocity to the projectile.
-            projectile.GetComponent<Rigidbody>().linearVelocity = projectile.transform.forward * projectileImpulse;   
+            //Spawn projectile(s) from the projectile spawn point.
+            int count = Mathf.Max(1, pelletsPerShot);
+            float spread = pelletSpread * spreadMultiplier;
+            for (int i = 0; i < count; i++)
+            {
+                Quaternion pelletRot = rotation;
+                if (spread > 0f)
+                {
+                    float rx = Random.Range(-spread, spread);
+                    float ry = Random.Range(-spread, spread);
+                    pelletRot = rotation * Quaternion.Euler(rx, ry, 0f);
+                }
+
+                GameObject projectile = Instantiate(prefabProjectile, muzzleSocket.position, pelletRot);
+                //Add velocity to the projectile.
+                Vector3 pelletDir = projectile.transform.forward;
+                projectile.GetComponent<Rigidbody>().linearVelocity = pelletDir * projectileImpulse;
+
+                //Spawn a thin glowing tracer line from muzzle to target impact point.
+                int tracerMask = ~(1 << 9 | 1 << 10); // ignore First Person View & Character layers
+                Vector3 tracerEnd = muzzleSocket.position + pelletDir * 80.0f;
+                if (Physics.Raycast(muzzleSocket.position, pelletDir, out RaycastHit tracerHit, 120.0f, tracerMask, QueryTriggerInteraction.Ignore))
+                    tracerEnd = tracerHit.point;
+                BulletTracer.Spawn(muzzleSocket.position, tracerEnd);
+            }
         }
 
         public override void FillAmmunition(int amount)
         {
-            //Update the value by a certain amount.
-            ammunitionCurrent = amount != 0 ? Mathf.Clamp(ammunitionCurrent + amount, 
-                0, GetAmmunitionTotal()) : magazineBehaviour.GetAmmunitionTotal();
+            if (magazineBehaviour == null || ammunitionReserve <= 0) return;
+            int magCap = magazineBehaviour.GetAmmunitionTotal();
+            int needed = amount != 0 ? Mathf.Min(amount, magCap - ammunitionCurrent) : (magCap - ammunitionCurrent);
+            if (needed <= 0) return;
+            int taken = Mathf.Min(needed, ammunitionReserve);
+            ammunitionCurrent = Mathf.Clamp(ammunitionCurrent + taken, 0, magCap);
+            ammunitionReserve = Mathf.Max(0, ammunitionReserve - taken);
         }
 
         public override void EjectCasing()

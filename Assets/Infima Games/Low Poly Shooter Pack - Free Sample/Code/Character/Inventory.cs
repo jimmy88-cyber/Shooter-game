@@ -22,6 +22,14 @@ namespace InfimaGames.LowPolyShooterPack
         /// </summary>
         private int equippedIndex = -1;
 
+        /// <summary>
+        /// Strictly limits the player's usable loadout to at most 2 weapons (1 Primary + 1 Secondary Pistol).
+        /// Starts with ONLY the Pistol (Handgun_03) until a Primary is bought in the Weapon Shop.
+        /// </summary>
+        private readonly System.Collections.Generic.List<int> allowedIndices = new System.Collections.Generic.List<int>(2);
+        private int pistolIndex = -1;
+        private int primaryIndex = -1;
+
         #endregion
         
         #region METHODS
@@ -35,18 +43,60 @@ namespace InfimaGames.LowPolyShooterPack
             foreach (WeaponBehaviour weapon in weapons)
                 weapon.gameObject.SetActive(false);
 
-            //Equip.
-            Equip(equippedAtStart);
+            // Find the starting pistol (Handgun / M1911) and restrict initial loadout to pistol ONLY
+            pistolIndex = -1;
+            primaryIndex = -1;
+            allowedIndices.Clear();
+            for (int i = 0; i < weapons.Length; i++)
+            {
+                string n = weapons[i].gameObject.name;
+                if (n.IndexOf("Handgun", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    n.IndexOf("M1911", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    pistolIndex = i;
+                    break;
+                }
+            }
+            if (pistolIndex < 0 && weapons.Length > 0)
+                pistolIndex = Mathf.Clamp(equippedAtStart, 0, weapons.Length - 1);
+
+            if (pistolIndex >= 0)
+                allowedIndices.Add(pistolIndex);
+
+            //Equip pistol at match start.
+            Equip(pistolIndex >= 0 ? pistolIndex : equippedAtStart);
         }
+
+        public void SetPrimaryWeaponIndex(int newPrimaryIndex)
+        {
+            if (weapons == null || newPrimaryIndex < 0 || newPrimaryIndex >= weapons.Length)
+                return;
+            if (newPrimaryIndex == pistolIndex)
+                return;
+
+            primaryIndex = newPrimaryIndex;
+            allowedIndices.Clear();
+            allowedIndices.Add(primaryIndex);
+            if (pistolIndex >= 0)
+                allowedIndices.Add(pistolIndex);
+        }
+
+        public int GetPrimaryIndex() => primaryIndex;
+        public int GetPistolIndex() => pistolIndex;
+        public bool IsIndexAllowed(int index) => allowedIndices.Count == 0 || allowedIndices.Contains(index);
 
         public override WeaponBehaviour Equip(int index)
         {
             //If we have no weapons, we can't really equip anything.
-            if (weapons == null)
+            if (weapons == null || weapons.Length == 0)
                 return equipped;
             
             //The index needs to be within the array's bounds.
-            if (index > weapons.Length - 1)
+            if (index < 0 || index > weapons.Length - 1)
+                return equipped;
+
+            // Enforce 2-weapon loadout limit: block equipping unbought weapons
+            if (allowedIndices.Count > 0 && !allowedIndices.Contains(index))
                 return equipped;
 
             //No point in allowing equipping the already-equipped weapon.
@@ -74,6 +124,15 @@ namespace InfimaGames.LowPolyShooterPack
 
         public override int GetLastIndex()
         {
+            if (allowedIndices.Count > 0)
+            {
+                int pos = allowedIndices.IndexOf(equippedIndex);
+                if (pos < 0) return allowedIndices[0];
+                int prev = pos - 1;
+                if (prev < 0) prev = allowedIndices.Count - 1;
+                return allowedIndices[prev];
+            }
+
             //Get last index with wrap around.
             int newIndex = equippedIndex - 1;
             if (newIndex < 0)
@@ -85,6 +144,14 @@ namespace InfimaGames.LowPolyShooterPack
 
         public override int GetNextIndex()
         {
+            if (allowedIndices.Count > 0)
+            {
+                int pos = allowedIndices.IndexOf(equippedIndex);
+                if (pos < 0) return allowedIndices[0];
+                int next = (pos + 1) % allowedIndices.Count;
+                return allowedIndices[next];
+            }
+
             //Get next index with wrap around.
             int newIndex = equippedIndex + 1;
             if (newIndex > weapons.Length - 1)

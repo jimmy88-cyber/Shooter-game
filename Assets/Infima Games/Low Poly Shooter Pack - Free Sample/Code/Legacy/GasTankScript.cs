@@ -125,6 +125,10 @@ public class GasTankScript : MonoBehaviour {
 		Collider[] colliders = Physics.OverlapSphere(explosionPos, explosionRadius);
 		foreach (Collider hit in colliders) 
 		{
+			//Ignore The Player so the huge debris force does not launch them through walls.
+			if (hit.CompareTag("Player") || hit.GetComponentInParent<PlayerHealth>() != null)
+				continue;
+
 			Rigidbody rb = hit.GetComponent<Rigidbody> ();
 			
 			//Add force to nearby rigidbodies
